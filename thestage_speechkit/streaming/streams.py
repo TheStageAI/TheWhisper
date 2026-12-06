@@ -3,7 +3,6 @@ import sys
 import time
 import threading
 from typing import Optional
-from librosa import load, resample
 
 import numpy as np
 
@@ -99,10 +98,32 @@ class FileStream(ArrayStream):
         real_time: bool = True,
     ):
         self.path = path
-        audio_data, sr = load(path, sr=sample_rate)
-        if sr != sample_rate:
-            audio_data = resample(audio_data, orgi_sr=sr, target_sr=sample_rate)
+        audio_data = self._load_audio(path, sample_rate)
         super().__init__(audio_data, step_size_s, sample_rate, real_time)
+
+    @staticmethod
+    def _load_audio(path: str, sample_rate: int) -> np.ndarray:
+        try:
+            from librosa import load, resample
+
+            audio_data, sr = load(path, sr=sample_rate)
+            if sr != sample_rate:
+                audio_data = resample(audio_data, orig_sr=sr, target_sr=sample_rate)
+            return np.asarray(audio_data, dtype=np.float32)
+        except ImportError:
+            import soundfile as sf
+
+            audio_data, sr = sf.read(path, dtype="float32", always_2d=False)
+            if audio_data.ndim > 1:
+                audio_data = audio_data.mean(axis=1)
+            if sr != sample_rate:
+                n_out = int(round(len(audio_data) * float(sample_rate) / float(sr)))
+                audio_data = np.interp(
+                    np.linspace(0, max(0, len(audio_data) - 1), n_out),
+                    np.arange(len(audio_data)),
+                    audio_data,
+                ).astype(np.float32)
+            return np.asarray(audio_data, dtype=np.float32)
 
 
 # ------------------------------
