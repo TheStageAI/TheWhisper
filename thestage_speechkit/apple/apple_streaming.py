@@ -24,6 +24,7 @@ from ._sdk_runtime import (
     format_word_text,
     get_sdk_runtime,
     normalize_language,
+    normalize_streaming_algorithm,
 )
 
 logger = logging.getLogger(__name__)
@@ -67,8 +68,8 @@ class AppleSDKStreamingSession:
         self.sample_rate = int(sample_rate)
         self.use_vad = bool(use_vad)
         self.vad_model = vad_model or DEFAULT_VAD_MODEL
-        self.streaming_algorithm = streaming_algorithm
-        if turn_detector is None and streaming_algorithm == "THESTAGE_V5_5":
+        self.streaming_algorithm = normalize_streaming_algorithm(streaming_algorithm)
+        if turn_detector is None and self.streaming_algorithm == "THESTAGE_V5_5":
             self.turn_detector: Optional[str] = DEFAULT_TURN_DETECTOR_MODEL
         else:
             self.turn_detector = turn_detector

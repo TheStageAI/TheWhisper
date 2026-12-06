@@ -422,6 +422,18 @@ def test_streaming_pipeline_apple_v5_5_deltas_flush_and_clear(fake_sdk):
     assert len(fake_sdk["engines"]) == 2
     stream_pipe.close()
 
+    # Shorthand "v6" normalizes to "THESTAGE_V6" without loading SmartTurn
+    v6_pipe = StreamingPipeline(
+        model="TheStageAI/thewhisper-large-v3-turbo",
+        platform="apple",
+        language="en",
+        streaming_algorithm="v6",
+    )
+    v6_eng = fake_sdk["engines"][-1]
+    assert v6_eng.config.asr_streaming_config.algorithm == "THESTAGE_V6"
+    assert v6_eng.config.turn_detector is None
+    v6_pipe.close()
+
 
 def test_per_turn_reset_word_tracking(fake_sdk):
     """Ensure speaker-windowed turns (which emit per-turn words instead of cumulative)

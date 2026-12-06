@@ -107,6 +107,29 @@ def normalize_sdk_device(device: Optional[str]) -> str:
     return "npu"
 
 
+_STREAMING_ALGO_ALIASES = {
+    "v6": "THESTAGE_V6",
+    "thestage_v6": "THESTAGE_V6",
+    "v5_5": "THESTAGE_V5_5",
+    "v5.5": "THESTAGE_V5_5",
+    "thestage_v5_5": "THESTAGE_V5_5",
+    "thestage_v5.5": "THESTAGE_V5_5",
+    "v5": "THESTAGE_V5",
+    "thestage_v5": "THESTAGE_V5",
+    "naive": "NAIVE",
+}
+
+
+def normalize_streaming_algorithm(algorithm: Optional[str]) -> Optional[str]:
+    """Normalize shorthand algorithm names (e.g. 'v6', 'v5.5') to SDK wire names."""
+    if algorithm is None:
+        return None
+    cleaned = str(algorithm).strip()
+    if not cleaned or cleaned.lower() in ("none", "default", "pack"):
+        return None
+    return _STREAMING_ALGO_ALIASES.get(cleaned.lower(), cleaned.upper())
+
+
 def format_word_text(text: str) -> str:
     """Format an SDK word token to match TheWhisper's leading-space convention."""
     if not text:

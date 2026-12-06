@@ -82,6 +82,9 @@ class StreamingManager:
                     min_process_chunk_s=0.5,
                     platform="apple",
                     language=os.getenv("ASR_LANG_ID", "en"),
+                    streaming_algorithm=os.getenv(
+                        "ASR_STREAMING_ALGORITHM", "THESTAGE_V5_5"
+                    ),
                 )
                 print("Streaming backend initialized with TheStage Apple SDK")
             self.model_status = "ready"

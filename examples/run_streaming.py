@@ -46,6 +46,12 @@ parser.add_argument(
     default="apple",
     help="Platform name: apple or nvidia",
 )
+parser.add_argument(
+    "--streaming-algorithm",
+    type=str,
+    default="THESTAGE_V5_5",
+    help="Apple SDK streaming commit algorithm: THESTAGE_V5_5 (default), THESTAGE_V6, THESTAGE_V5, or NAIVE (shorthands v5.5, v6, v5, naive also accepted)",
+)
 args = parser.parse_args()
 
 # Silence Transformers logs when installed (NVIDIA path)
@@ -66,6 +72,7 @@ streaming_model = StreamingPipeline(
     platform=args.platform,
     language=args.language,
     min_process_chunk_s=args.process_window,
+    streaming_algorithm=args.streaming_algorithm,
 )
 
 if args.use_mic:
