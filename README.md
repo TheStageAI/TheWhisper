@@ -17,7 +17,7 @@ This repository aims to share and develop the most efficient speech-to-text and 
 For the first release this repository provides **open-source transcription models** with **streaming inference support** and:
 - Hugging Face open weights for whisper models with a flexible chunk size (original models have 30s)
 - High-performance TheStage AI inference engines (NVIDIA GPU), 220 tok/s on L40s for whisper-large-v3 model
-- Native Apple Neural Engine (ANE) execution on macOS / Apple Silicon via [TheStage Apple SDK](https://github.com/TheStageAI/AppleSDK) (`thestage_sdk`) with ultra-low power consumption and `THESTAGE_V5_5` streaming
+- Native Apple Neural Engine (ANE) execution on macOS / Apple Silicon via [TheStage Apple SDK](https://github.com/TheStageAI/AppleSDK) (`thestage_sdk`) with ultra-low power consumption and streaming support
 - Local RestAPI with frontend examples using JS and Electron [see for details](electron_app/README.md)
 - Electron demo app built by TheStage AI (Certified by Apple): [TheNotes for macOS](https://cdn.thestage.ai/production/cms_file_upload/1761746543-88b5430a-5897-4348-b031-8a1101352c72/The%20Notes.pkg)
 - [Tutorial](https://app.thestage.ai/blog/Building-a-macOS-Note-Taker-app-on-Electron-with-TheWhisper?id=6) on building local note-taking app for macOS using  Electron and TheWhisper
@@ -50,7 +50,7 @@ It is optimized for **low-latency**, **low power usage**, and **scalable** strea
 - Fine-tuned models support inference with 10s, 15s, 20s and 30s
 - Native Apple Neural Engine (ANE) runtime via [TheStage Apple SDK](https://github.com/TheStageAI/AppleSDK) on macOS and Apple Silicon (~2W power consumption, ~2GB RAM usage, no PyTorch/MLX needed)
 - Optimized engines for NVIDIA GPUs through TheStage AI [ElasticModels](https://docs.thestage.ai/elastic_models/docs/source/index.html) (free for small orgs)
-- Unified streaming Python API across NVIDIA and macOS (`THESTAGE_V5_5` + SmartTurn on Apple Silicon)
+- Streaming transcription support across NVIDIA and macOS
 - Benchmarks: latency, memory, power, and ASR accuracy (OpenASR)
 - Simple Python API, examples and [tutorial](https://app.thestage.ai/blog/Building-a-macOS-Note-Taker-app-on-Electron-with-TheWhisper?id=6) of deployment for MacOS desktop app with Electron and ReactJS
 
@@ -124,16 +124,16 @@ thestage config set -t <YOUR_API_TOKEN>
 
 ## 🏗️ Support Matrix and System Requirements
 
-| **Feature** | **whisper-large-v3 (Nvidia)** | **whisper-large-v3-turbo (Nvidia)** | **whisper-large-v3-turbo (Apple SDK)** |
-| --- | --- | --- | --- |
-| Streaming | ✅ | ✅ | ✅ (`THESTAGE_V5_5`) |
-| Accelerated | ✅ | ✅ | ✅ (ANE) |
-| Word Timestamps | ✅ | ✅ | ✅ |
-| Multilingual | ✅ | ✅ | ✅ |
-| 10s Chunk Mode | ✅ | ✅ | ✅ (native SDK windowing + VAD cuts) |
-| 15s Chunk Mode | ✅ | ✅ | — |
-| 20s Chunk Mode | ✅ | ✅ | — |
-| 30s Chunk Mode | ✅ | ✅ | — |
+| **Feature** | **thewhisper-large-v3-turbo (Nvidia)** | **thewhisper-large-v3-turbo (Apple SDK)** |
+| --- | --- | --- |
+| Streaming | ✅ | ✅ (`THESTAGE_V5_5`) |
+| Accelerated | ✅ | ✅ (ANE) |
+| Word Timestamps | ✅ | ✅ |
+| Multilingual | ✅ | ✅ |
+| 10s Chunk Mode | ✅ | ✅ (native SDK windowing + VAD cuts) |
+| 15s Chunk Mode | ✅ | — |
+| 20s Chunk Mode | ✅ | — |
+| 30s Chunk Mode | ✅ | — |
 
 > **Note:** On Apple Silicon, `thestage_speechkit.apple.ASRPipeline` and `StreamingPipeline(..., platform='apple')` run on [TheStage Apple SDK](https://github.com/TheStageAI/AppleSDK) (`1.6.0`), which also supports `TheStageAI/Qwen3-ASR-0.6B` and `TheStageAI/parakeet-tdt-0.6b-v3` with the same API.
 
