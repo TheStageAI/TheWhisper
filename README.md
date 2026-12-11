@@ -48,13 +48,13 @@ It is optimized for **low-latency**, **low power usage**, and **scalable** strea
 
 - Open weights fine-tuned versions of Whisper models
 - Fine-tuned models support inference with 10s, 15s, 20s and 30s
-- Native Apple Neural Engine (ANE) runtime via [TheStage Apple SDK](https://github.com/TheStageAI/AppleSDK) on macOS and Apple Silicon (~2W power consumption, ~2GB RAM usage, no PyTorch/MLX needed)
+- Native Apple Neural Engine (ANE) runtime via [TheStage Apple SDK](https://github.com/TheStageAI/AppleSDK) on macOS and Apple Silicon (~2W power consumption, ~575 MB RAM usage, no PyTorch/MLX needed)
 - Optimized engines for NVIDIA GPUs through TheStage AI [ElasticModels](https://docs.thestage.ai/elastic_models/docs/source/index.html) (free for small orgs)
 - Streaming transcription support across NVIDIA and macOS
 - Benchmarks: latency, memory, power, and ASR accuracy (OpenASR)
 - Simple Python API, examples and [tutorial](https://app.thestage.ai/blog/Building-a-macOS-Note-Taker-app-on-Electron-with-TheWhisper?id=6) of deployment for MacOS desktop app with Electron and ReactJS
 
-<img width="1547" height="877" alt="apple m2 whisper (4)" src="https://github.com/user-attachments/assets/9404cdc0-b120-4ba1-9c65-4d42089ba623" />
+<img width="1547" height="877" alt="apple m2 whisper" src="https://cdn.thestage.ai/production/admin_api/1796986668-dcf21693-6e7f-4fee-8d13-4ff57849184b/apple_m2_whisper_ane.png" />
 <img width="1547" height="877" alt="nvidia l40s (2)" src="https://cdn.thestage.ai/production/cms_file_upload/1770235593-c873f699-07af-497b-ac77-2f5b08e3f767/NVIDIA, H100 (2).png" />
 <!-- <img width="1547" height="877" alt="nvidia l40s (2)" src="https://github.com/user-attachments/assets/7c318bb6-cbd6-42ce-b42f-096cd7a1070c" /> -->
 
