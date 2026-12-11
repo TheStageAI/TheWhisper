@@ -1,5 +1,9 @@
-import transformers
 import numpy as np
+
+try:
+    import transformers
+except ImportError:
+    transformers = None
 
 
 def _find_longest_common_sequence(sequences, token_timestamp_sequences=None):
@@ -134,6 +138,12 @@ def _find_longest_common_sequence(sequences, token_timestamp_sequences=None):
         return total_sequence, []
 
 
-transformers.models.whisper.tokenization_whisper._find_longest_common_sequence = (
-    _find_longest_common_sequence
-)
+if transformers is not None:
+    try:
+        from transformers.models.whisper import tokenization_whisper
+
+        tokenization_whisper._find_longest_common_sequence = (
+            _find_longest_common_sequence
+        )
+    except Exception:
+        pass

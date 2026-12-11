@@ -35,8 +35,6 @@ except ImportError:  # pragma: no cover
 
 logger = logging.getLogger(__name__)
 
-hf_logging.set_verbosity_error()
-
 
 def _compression_ratio(text: str) -> float:
     text_bytes = text.encode("utf-8")
@@ -358,16 +356,15 @@ class LocalWhisperBackend(TranscriptionBackend):
         if platform == "apple":
             from ..apple import ASRPipeline
 
-            device = "cpu"
+            device = "npu"
         elif platform == "nvidia":
             from ..nvidia import ASRPipeline
 
             device = "cuda"
+            if torch_dtype is None and TORCH_AVAILABLE:
+                torch_dtype = torch.float16  # type: ignore[union-attr]
         else:
             raise ValueError(f"Invalid platform: {platform}")
-
-        if torch_dtype is None:
-            torch_dtype = torch.float16  # type: ignore[union-attr]
 
         self.chunk_length_s: float = chunk_length_s
         self.sample_rate: int = 16000
@@ -472,13 +469,65 @@ class StreamingPipeline:
         vad_threshold: float = 0.1,
         vad_no_speech_chunks: int = 1,
         vad_prepend_chunks: int = 3,
+        # Apple SDK streaming parameters (used when platform == "apple")
+        api_token: Optional[str] = None,
+        hf_token: Optional[str] = None,
+        streaming_algorithm: Optional[str] = "THESTAGE_V5_5",
+        turn_detector: Optional[str] = None,
+        turn_end_mode: Optional[str] = None,
+        turn_eot_threshold: Optional[float] = None,
+        turn_pause_trigger_ms: Optional[int] = None,
+        speakers: Optional[Any] = None,
+        audio_source: str = "push",
+        aec: Optional[str] = None,
     ):
         self.sample_rate: int = sample_rate
         self.chunk_length_s: float = chunk_length_s
         self.min_process_chunk_s: float = min_process_chunk_s
         self.window_size: float = chunk_length_s - 1
+        self.platform: str = platform
+        self._apple_session: Optional[Any] = None
 
         self._pending_chunk: Optional[np.ndarray] = None
+
+        if platform == "apple" and backend is None and not use_remote_api:
+            from ..apple.apple_streaming import AppleSDKStreamingSession
+
+            self._apple_session = AppleSDKStreamingSession(
+                model=model or "TheStageAI/thewhisper-large-v3-turbo",
+                language=language,
+                sample_rate=sample_rate,
+                use_vad=use_vad,
+                streaming_algorithm=streaming_algorithm,
+                turn_detector=turn_detector,
+                turn_end_mode=turn_end_mode,
+                turn_eot_threshold=turn_eot_threshold,
+                turn_pause_trigger_ms=turn_pause_trigger_ms,
+                speakers=speakers,
+                audio_source=audio_source,
+                aec=aec,
+                api_token=api_token,
+                hf_token=hf_token,
+            )
+            self.backend = None  # type: ignore[assignment]
+            self.current_audio_buffer = None
+            self.buffer_start_time = 0.0
+            self.current_time = 0.0
+            self.audio_queue = []
+            self.history = []
+            self._last_committed_word = None
+            self._prev_speech_mode = False
+            self.need_to_process = False
+            self.use_vad = use_vad
+            self.vad_threshold = vad_threshold
+            self.vad_model = None
+            self._vad_history = []
+            self._recent_chunks = []
+            self._in_speech_mode = False
+            self._no_speech_threshold = vad_no_speech_chunks
+            self._prepend_chunks = vad_prepend_chunks
+            self._vad_buffer = np.array([], dtype=np.float32)
+            return
 
         # Choose backend via factory or use injected one
         self.backend = self._resolve_backend(
@@ -531,11 +580,17 @@ class StreamingPipeline:
         self._vad_buffer: np.ndarray = np.array([], dtype=np.float32)
 
         if use_vad:
-            self.vad_model, _ = torch.hub.load(
-                repo_or_dir='snakers4/silero-vad',
-                model='silero_vad',
-                trust_repo=True,
-            )
+            if TORCH_AVAILABLE and torch is not None:
+                self.vad_model, _ = torch.hub.load(
+                    repo_or_dir='snakers4/silero-vad',
+                    model='silero_vad',
+                    trust_repo=True,
+                )
+            else:
+                logger.warning(
+                    "PyTorch is not installed; disabling Python Silero VAD for this backend."
+                )
+                self.use_vad = False
 
     @staticmethod
     def _resolve_backend(
@@ -634,6 +689,8 @@ class StreamingPipeline:
         If not enough audio has been accumulated yet, returns empty
         transcriptions: ([], []).
         """
+        if self._apple_session is not None:
+            return self._apple_session(chunk)
         self.add_new_chunk(chunk)
         return self.process_new_chunk()
 
@@ -649,6 +706,10 @@ class StreamingPipeline:
 
         This ensures the transcription pipeline doesn't receive long silence intervals.
         """
+        if self._apple_session is not None:
+            self._apple_session.add_new_chunk(chunk)
+            return
+
         if chunk is None or len(chunk) == 0:
             return
 
@@ -747,6 +808,9 @@ class StreamingPipeline:
             Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
             (committed_words, not_committed_words)
         """
+        if self._apple_session is not None:
+            return self._apple_session.process_new_chunk()
+
         if len(self.audio_queue) == 0:
             return [], []
 
@@ -964,10 +1028,62 @@ class StreamingPipeline:
         )
         return new_tokens
 
+    def flush(
+        self,
+    ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+        """
+        Finalize any buffered audio at end-of-stream and commit remaining words.
+        """
+        if self._apple_session is not None:
+            return self._apple_session.flush()
+
+        if self._pending_chunk is not None and len(self._pending_chunk) > 0:
+            self.audio_queue.append(self._pending_chunk)
+            self._pending_chunk = None
+            self.need_to_process = True
+
+        if len(self.audio_queue) > 0:
+            chunk = np.concatenate(self.audio_queue)
+            self.audio_queue = []
+            self.current_time += len(chunk) / self.sample_rate
+            if self.current_audio_buffer is None:
+                self.current_audio_buffer = chunk
+            else:
+                self.current_audio_buffer = np.concatenate(
+                    [self.current_audio_buffer, chunk]
+                )
+
+        if self.current_audio_buffer is None or len(self.current_audio_buffer) == 0:
+            return [], []
+
+        if self.need_to_process or len(self.history) == 0:
+            final_words = self._run_transcription(self.current_audio_buffer)
+            final_words = self._postprocess_transcribtions(final_words)
+        else:
+            final_words = self._extract_final_text()
+
+        self.current_audio_buffer = None
+        self.history = []
+        self.need_to_process = False
+        if len(final_words) > 0:
+            self._last_committed_word = final_words[-1]["text"].strip()
+        return final_words, []
+
+    def close(self) -> None:
+        """
+        Release resources held by the streaming pipeline.
+        """
+        if self._apple_session is not None:
+            self._apple_session.close()
+
     def clear(self) -> None:
         """
         Reset the pipeline to its initial state.
         """
+        if self._apple_session is not None:
+            self._apple_session.clear()
+            return
+
         self.current_audio_buffer = None
         self._pending_chunk = None
         self.buffer_start_time = 0.0

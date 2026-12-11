@@ -7,9 +7,9 @@ name = "thestage-speechkit"
 version = "0.1.0"
 description = "Optimized Whisper models for streaming and on-device use"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
-keywords = ["asr", "whisper", "streaming", "mlx", "nvidia", "fastapi"]
+keywords = ["asr", "whisper", "streaming", "apple-silicon", "nvidia", "fastapi"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "License :: OSI Approved :: MIT License",
@@ -18,9 +18,11 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
+  "numpy>=1.24",
   "editdistance",
   "librosa",
-  "silero-vad",
+  "soundfile",
+  "silero-vad; sys_platform != 'darwin'",
   "fastapi",
   "uvicorn",
   "python-multipart",
@@ -35,17 +37,13 @@ nvidia = [
   "transformers==5.13.1",
   "accelerate>=1.14.0",
   "torchaudio>=2.9.0,<=2.10.0",
+  "silero-vad",
   "tensorrt-cu12==10.13.3.9",
   "tensorrt-cu12-bindings==10.13.3.9",
   "tensorrt-cu12-libs==10.13.3.9",
 ]
 apple = [
-  "torch==2.7.0",
-  "torchaudio==2.7.0",
-  "transformers==4.52.3",
-  "editdistance",
-  "mlx==0.25.2",
-  "coremltools==8.3.0",
+  "thestage_sdk>=1.6.0",
 ]
 
 [project.urls]
