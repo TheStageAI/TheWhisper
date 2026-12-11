@@ -130,7 +130,7 @@ thestage config set -t <YOUR_API_TOKEN>
 | Accelerated | ✅ | ✅ (ANE) |
 | Word Timestamps | ✅ | ✅ |
 | Multilingual | ✅ | ✅ |
-| 10s Chunk Mode | ✅ | ✅ (native SDK windowing + VAD cuts) |
+| 10s Chunk Mode | ✅ | ✅ |
 | 15s Chunk Mode | ✅ | — |
 | 20s Chunk Mode | ✅ | — |
 | 30s Chunk Mode | ✅ | — |
