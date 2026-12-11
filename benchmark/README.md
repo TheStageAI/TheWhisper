@@ -6,57 +6,61 @@
 
 # Quality benchmarks
 
-For evaluation, we used datasets from [Open ASR Leaderboard](https://github.com/huggingface/open_asr_leaderboard#evaluate-a-model).
-For all evaluations we used following settings:
+For evaluation, we report results from the [Hugging Face Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard) (**v1.18.2**, updated **9 December 2026**) using the leaderboard evaluation scripts in [`huggingface/open_asr_leaderboard/tree/main/thewhisper`](https://github.com/huggingface/open_asr_leaderboard/tree/main/thewhisper):
 
-- **Metrics**: Word Error Rate (WER)
-- **Text normalization**: Standard Whisper normalizer (lowercase, remove punctuation for WER)
-- **Decoding**: `num_beams=1` with `do_sample=False`
+- **Metrics**: Word Error Rate (WER %; Character Error Rate CER % for Chinese) — lower is better
+- **Decoding**: `num_beams=1` with `do_sample=False` (`XL` engine, 30-second window)
 
 **Huggingface Open-ASR-Leaderboard (English)**
 
-| Dataset | TheWhisper | openai/whisper-large-v3-turbo | nvidia/parakeet-tdt-0.6b-v3 | ibm-granite/granite-speech-3.3-2b |
-|---------|------------|----------------------------|--------------------------|--------------------------------|
-| librispeech_clean_test | 1.73 | 2.1 | 1.92 | 1.53 |
-| librispeech_other_test | 3.69 | 4.24 | 3.59 | 3.26 |
-| spgispeech_test | 1.89 | 2.97 | 3.98 | 3.87 |
-| tedlium_test | 3.34 | 3.57 | 2.8 | 3.57 |
-| voxpopuli_test | 6.52 | 11.87 | 6.09 | 5.93 |
-| gigaspeech_test | 9.58 | 10.14 | 9.57 | 10.69 |
-| earnings22_test | 11.01 | 11.63 | 11.19 | 10.25 |
-| ami_test | 9.52 | 16.13 | 11.39 | 8.9 |
-| **Mean** | **5.91** | 7.83 | 6.32 | 6.00 |
+| Dataset | TheWhisper (`XL`) | openai/whisper-large-v3-turbo | nvidia/parakeet-tdt-0.6b-v3 | nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B | CohereLabs/cohere-transcribe-2.0 |
+|---------|-------------------:|------------------------------:|----------------------------:|----------------------------------------------:|---------------------------------:|
+| AMI-Cleaned | 7.01 | 13.88 | 9.42 | 7.78 | 6.52 |
+| Earnings22-Cleaned-AA-chunked | 5.09 | 8.09 | 5.85 | 5.25 | 4.27 |
+| Gigaspeech-Cleaned | 7.37 | 8.47 | 7.99 | 7.18 | 7.11 |
+| SPGISpeech | 1.66 | 2.79 | 3.63 | 1.91 | 1.98 |
+| URGENT24 | 8.62 | 13.69 | 11.52 | 10.94 | 6.77 |
+| Voice Arena Monsoon | 3.31 | 4.77 | 4.14 | 3.63 | 2.75 |
+| Voxpopuli-AA-Cleaned | 1.66 | 7.02 | 3.05 | 1.89 | 1.34 |
+| Private (scripted) | 3.79 | 4.06 | 4.27 | 3.58 | 2.38 |
+| Private (conversational) | 12.31 | 15.95 | 13.53 | 13.01 | 11.61 |
+| **Mean WER** | **5.65** | 8.75 | 7.04 | 6.13 | **4.97** |
+| **RTFx** | 1210.76 | 808.92 | 6321.90 | 472.62 | 8717.57 |
 
-**Multilingual Results**
+*(Note: `ibm-granite/granite-speech-3.3-2b`, `librispeech_clean/other`, and `tedlium` are no longer part of the v1.18.2 English leaderboard.)*
 
-The table below presents mean WER values for each language, averaged across three benchmark datasets: FLEURS [8], MLS [9], and Common Voice 23.
+**Multilingual Open-ASR-Leaderboard (Per-Language Error Rate %)**
 
-| Language | TheWhisper | openai/whisper-large-v3-turbo | nvidia/parakeet-tdt-0.6b-v3 | nvidia/canary-1b-v2 |
-|----------|------------|-------------------------------|-----------------------------|---------------------|
-| German | 4.15 | 4.91 | 5.04 | 4.96 |
-| French | 5.08 | 7.97 | 5.39 | 4.86 |
-| Italian | 4.50 | 6.40 | 5.59 | 5.66 |
-| Spanish | 3.14 | 3.94 | 3.75 | 3.22 |
-| Portuguese | 4.07 | 5.97 | 5.41 | 6.23 |
-| Indonesian | 5.75 | 6.98 | - | - |
-| Russian | 5.55 | 4.42 | 5.51 | - |
-| Arabic | 9.31 | 10.57 | - | - |
-| Hindi | 9.06 | 19.25 | - | - |
-| English | 4.66 | 4.8 | 4.85 | 4.7 |
+Per-language error rates from the Open ASR Multilingual Leaderboard (WER %, CER % for Chinese; English column shows the English Leaderboard average when toggled on):
 
-**Multilingual Open-ASR-Leaderboard**
+| Language | TheWhisper (`XL`) | nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B | Qwen/Qwen3-ASR-1.7B-hf | hf-audio/omniasr-llm-7b-v2 | Reson8/Rumble-2-Flash | openai/whisper-large-v3-turbo |
+|----------|-------------------:|----------------------------------------------:|-----------------------:|---------------------------:|----------------------:|------------------------------:|
+| Chinese (CER) | 4.27 | 3.16 | **2.12** | 6.18 | 6.56 | 5.50 |
+| German | 3.02 | **2.79** | 3.88 | 4.36 | 5.52 | 6.12 |
+| French | 4.53 | **3.96** | 5.63 | 5.27 | 7.21 | 6.74 |
+| Italian | **3.15** | 3.68 | 5.42 | 3.58 | 5.09 | 5.43 |
+| Spanish | 2.85 | **2.82** | 3.70 | 3.38 | 3.73 | 3.85 |
+| Portuguese | **3.62** | 4.08 | 6.16 | 5.18 | 6.46 | 4.62 |
+| Hindi | **8.96** | 9.60 | 12.74 | 14.80 | 14.70 | 41.55 |
+| Dutch | **4.11** | 5.88 | 7.89 | 4.38 | 6.78 | 5.69 |
+| English | **5.65** | 6.13 | 6.15 | 9.51 | 6.60 | 8.75 |
 
-| Model | Mean WER |
-|-------|----------|
-| **TheWhisper** | **4.30** |
-| microsoft/Phi-4-multimodal-instruct | 4.60 |
-| nvidia/canary-1b-v2 | 4.89 |
-| nvidia/parakeet-tdt-0.6b-v3 | 5.05 |
-| openai/whisper-large-v3-turbo | 5.44 |
+**Multilingual Open-ASR-Leaderboard (Top 5 Distinct Open-Weight Models)**
 
-**Noisy Audio Evaluation:**
+Ranked by Mean ER across the 8 default multilingual languages (`8/8` coverage) and 9 languages including English (`9/9` coverage); `microsoft/Phi-4-multimodal-instruct` (`5/8`), `nvidia/canary-1b-v2` (`6/8`), and `nvidia/parakeet-tdt-0.6b-v3` (`6/8`) are unranked in v1.18.2 due to missing Chinese and Hindi results, and `CohereLabs/cohere-transcribe-2.0` (`8/9` w/ EN) is unranked due to missing Hindi.
 
-We evaluate robustness to background noise by testing across different Signal-to-Noise Ratios (SNR) using noise samples from the MUSAN dataset [6]:
+| Model | 8-Lang Avg ER (Default) | 9-Lang Avg ER (w/ English) | RTFx |
+|-------|------------------------:|---------------------------:|-----:|
+| **TheStageAI/thewhisper-large-v3-turbo** | **4.31** | **4.46** | 1123.67 |
+| nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B | 4.50 | 4.68 | 368.42 |
+| Qwen/Qwen3-ASR-1.7B-hf | 5.94 | 5.97 | 400.60 |
+| hf-audio/omniasr-llm-7b-v2 | 5.89 | 6.29 | 113.31 |
+| Reson8/Rumble-2-Flash | 7.01 | 6.96 | 5094.88 |
+| openai/whisper-large-v3-turbo | 9.94 | 9.81 | — |
+
+**Noisy Audio Evaluation (MUSAN, Legacy Checkpoint):**
+
+*(Measured on the previous checkpoint with synthetic MUSAN noise [6] added to the legacy 8-set English Clean baseline of `5.91` WER; not re-run for the current checkpoint.)*
 
 | SNR Level (db) | TheWhisper | nvidia/parakeet-tdt-0.6b-v3 |
 |-----------|-----------------|------------------------------|
