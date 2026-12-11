@@ -126,7 +126,7 @@ thestage config set -t <YOUR_API_TOKEN>
 
 | **Feature** | **thewhisper-large-v3-turbo (Nvidia)** | **thewhisper-large-v3-turbo (Apple SDK)** |
 | --- | --- | --- |
-| Streaming | ✅ | ✅ (`THESTAGE_V5_5`) |
+| Streaming | ✅ | ✅ |
 | Accelerated | ✅ | ✅ (ANE) |
 | Word Timestamps | ✅ | ✅ |
 | Multilingual | ✅ | ✅ |
